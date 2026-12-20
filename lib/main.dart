@@ -1,7 +1,7 @@
 import './utility.dart';
 import 'package:flutter/material.dart';
-import './Navigation/main_navigation.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import './navigation/main_navigation.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,14 +29,14 @@ class MyApp extends StatelessWidget {
                 child: Material(
                   color: Colors.black,
                   child: Container(
-                    color: Colors.red.withOpacity(0.9),
+                    color: Colors.red.withValues(alpha: 0.9),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 38,
                       vertical: 4,
                     ),
                     child: TextButton.icon(
                       onPressed: launchGitHub,
-                      icon: Icon(MdiIcons.github, size: 20),
+                      icon: const FaIcon(FontAwesomeIcons.github, size: 20),
                       label: const Text("@Damantha126"),
                     ),
                   ),

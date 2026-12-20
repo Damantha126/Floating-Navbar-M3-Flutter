@@ -9,6 +9,7 @@ class SpringFloatingNavBar extends StatefulWidget {
   final ValueChanged<int> onTap;
 
   const SpringFloatingNavBar({
+    super.key,
     required this.currentIndex,
     required this.onTap,
   });
@@ -53,6 +54,12 @@ class SpringFloatingNavBarState extends State<SpringFloatingNavBar>
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
@@ -75,7 +82,7 @@ class SpringFloatingNavBarState extends State<SpringFloatingNavBar>
             child: Container(
               height: 68,
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Stack(
@@ -113,48 +120,52 @@ class SpringFloatingNavBarState extends State<SpringFloatingNavBar>
                       final selected = i == widget.currentIndex;
 
                       return Expanded(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              widget.onTap(i);
-                            },
-                            borderRadius: BorderRadius.circular(28),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AnimatedScale(
-                                  scale: selected ? 1.15 : 1,
-                                  duration: const Duration(milliseconds: 200),
-                                  child: Icon(
-                                    selected ? items[i].$2 : items[i].$1,
-                                    size: 22,
-                                    color: selected
-                                        ? cs.onPrimaryContainer
-                                        : cs.onSurfaceVariant,
-                                  ),
-                                ),
-
-                                const SizedBox(height: 4),
-
-                                AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 200),
-                                  opacity: selected ? 1 : 0.6,
-                                  child: Text(
-                                    items[i].$3,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: selected
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
+                        child: Semantics(
+                          selected: selected,
+                          button: true,
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                widget.onTap(i);
+                              },
+                              borderRadius: BorderRadius.circular(28),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AnimatedScale(
+                                    scale: selected ? 1.15 : 1,
+                                    duration: const Duration(milliseconds: 200),
+                                    child: Icon(
+                                      selected ? items[i].$2 : items[i].$1,
+                                      size: 22,
                                       color: selected
                                           ? cs.onPrimaryContainer
                                           : cs.onSurfaceVariant,
                                     ),
                                   ),
-                                ),
-                              ],
+
+                                  const SizedBox(height: 4),
+
+                                  AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 200),
+                                    opacity: selected ? 1 : 0.6,
+                                    child: Text(
+                                      items[i].$3,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: selected
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        color: selected
+                                            ? cs.onPrimaryContainer
+                                            : cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -170,4 +181,3 @@ class SpringFloatingNavBarState extends State<SpringFloatingNavBar>
     );
   }
 }
-

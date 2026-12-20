@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-class DocsPage extends StatelessWidget {
+class CardsPage extends StatelessWidget {
   final void Function(int) onNavigate;
   final ScrollController controller;
-  const DocsPage({
+  const CardsPage({
     super.key,
     required this.onNavigate,
     required this.controller,
@@ -15,7 +15,7 @@ class DocsPage extends StatelessWidget {
       body: SingleChildScrollView(
         controller: controller,
         child: Column(
-          children: [Container(height: 2000, color: Color(0xFFFFEBEE))],
+          children: [Container(height: 2000, color: const Color(0xFFF3E5F5))],
         ),
       ),
     );
