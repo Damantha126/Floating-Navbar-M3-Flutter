@@ -74,4 +74,21 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Home'), findsOneWidget);
     expect(navOffset(tester), Offset.zero);
   });
+
+  testWidgets('every frame of a tab switch lays out cleanly', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    // Into Tasks (Create button grows), then quickly on to Docs and back to
+    // Home while the pill is still moving, checking each frame on the way.
+    for (final label in ['Tasks', 'Docs', 'Home']) {
+      await tester.tap(navItem(label));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.widgetWithText(AppBar, 'Home'), findsOneWidget);
+  });
 }
