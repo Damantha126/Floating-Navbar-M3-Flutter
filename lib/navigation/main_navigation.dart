@@ -21,6 +21,9 @@ class _MainNavState extends State<MainNavigationScreen> {
   /// Distance the user has to scroll up before the navbar comes back.
   static const double _showThreshold = 10;
 
+  static const Duration _fabDuration = Duration(milliseconds: 350);
+  static const Curve _fabCurve = Curves.easeOutCubic;
+
   int _cur = 0, _prev = 0;
 
   // One controller per page. A single shared controller ends up attached to
@@ -143,24 +146,31 @@ class _MainNavState extends State<MainNavigationScreen> {
           scrolledUnderElevation: 1,
         ),
 
-        // ── Body: directional fade+slide ────────────────────────────────
+        // ── Body: directional fade-through ──────────────────────────────
+        // The old page fades out over the first third and the new one fades
+        // in after it, so the two opaque pages never show through each other.
         body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 380),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+          duration: const Duration(milliseconds: 320),
           transitionBuilder: (child, anim) {
             final incoming = child.key == ValueKey(_cur);
-            final dx = goRight ? 0.05 : -0.05;
+            final dx = goRight ? 0.04 : -0.04;
+            final opacity = CurvedAnimation(
+              parent: anim,
+              curve: incoming
+                  ? const Interval(0.3, 1, curve: Curves.easeOut)
+                  : const Interval(0.7, 1, curve: Curves.easeIn),
+            );
+            final slide = CurvedAnimation(
+              parent: anim,
+              curve: incoming ? Curves.easeOutCubic : Curves.easeInCubic,
+            );
             return FadeTransition(
-              opacity: anim,
+              opacity: opacity,
               child: SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: Offset(incoming ? dx : -dx, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                    ),
+                position: Tween<Offset>(
+                  begin: Offset(incoming ? dx : -dx, 0),
+                  end: Offset.zero,
+                ).animate(slide),
                 child: child,
               ),
             );
@@ -172,40 +182,49 @@ class _MainNavState extends State<MainNavigationScreen> {
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
 
         floatingActionButton: AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.easeOut,
+          duration: _fabDuration,
+          curve: _fabCurve,
           width: _cur == 1 ? 140 : 56,
           height: 56,
           decoration: BoxDecoration(
             color: tabColor(context, _cur),
             borderRadius: BorderRadius.circular(_cur == 1 ? 28 : 16),
           ),
-          child: _cur == 1
-              ? const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add),
-                    SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        "Create",
-                        softWrap: false,
-                        overflow: TextOverflow.clip,
-                      ),
-                    ),
-                  ],
-                )
-              : const Icon(Icons.add),
+          // The label grows and fades on the same curve as the button, so it
+          // is never cut off or squeezed while the width animates.
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _cur == 1 ? 1 : 0),
+            duration: _fabDuration,
+            curve: _fabCurve,
+            builder: (context, t, label) => Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.add),
+                ClipRect(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: t,
+                    child: Opacity(opacity: t, child: label),
+                  ),
+                ),
+              ],
+            ),
+            child: const Padding(
+              padding: EdgeInsets.only(left: 6),
+              child: Text("Create", softWrap: false),
+            ),
+          ),
         ),
 
         bottomNavigationBar: AnimatedSlide(
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 420),
+          curve: _navVisible ? Curves.easeOutCubic : Curves.easeInCubic,
           offset: _navVisible ? Offset.zero : const Offset(0, 1.5),
           child: SafeArea(
             minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: SpringFloatingNavBar(currentIndex: _cur, onTap: _nav),
+            child: RepaintBoundary(
+              child: SpringFloatingNavBar(currentIndex: _cur, onTap: _nav),
+            ),
           ),
         ),
       ),
