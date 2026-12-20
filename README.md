@@ -77,7 +77,8 @@ You can easily modify:
 1. **Clone the repository**
    
 ```bash
-git clone https://github.com/Damantha126/Floating-Navbar-M3
+git clone https://github.com/Damantha126/Floating-Navbar-M3-Flutter
+cd Floating-Navbar-M3-Flutter
 ```
 
 2. **Install dependencies**
@@ -92,12 +93,20 @@ flutter pub get
 flutter run   
 ```
 
-Copy the navbar widget into your project and use:
+Copy `lib/navigation/navbar.dart` (and `tabColor` from `lib/utility.dart`)
+into your project and use:
 
 ``` dart
 Scaffold(
+  extendBody: true,
   body: _pages[_currentIndex],
-  bottomNavigationBar: CustomFloatingNavbar(),
+  bottomNavigationBar: SafeArea(
+    minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    child: SpringFloatingNavBar(
+      currentIndex: _currentIndex,
+      onTap: (i) => setState(() => _currentIndex = i),
+    ),
+  ),
 )
 ```
 
@@ -105,13 +114,20 @@ Scaffold(
 
 ## 📄 Make Pages Scrollable (Required for Hide-on-Scroll)
 
+Give each page its own `ScrollController` and listen to it. A single
+controller shared by every page gets attached to two scroll views while
+pages cross-fade, which throws. See `lib/navigation/main_navigation.dart`
+for the full version.
+
 ``` dart
-final ScrollController _scrollController = ScrollController();
+late final List<ScrollController> _scrollControllers;
 
 @override
 void initState() {
   super.initState();
-  _scrollController.addListener(_onScroll);
+  _scrollControllers = List.generate(5, (i) {
+    return ScrollController()..addListener(() => _onScroll(i));
+  });
 }
 ```
 
@@ -119,7 +135,7 @@ Wrap page content:
 
 ``` dart
 SingleChildScrollView(
-  controller: _scrollController,
+  controller: _scrollControllers[pageIndex], // this page's controller
   child: Column(
     children: List.generate(
       30,
@@ -134,7 +150,7 @@ SingleChildScrollView(
 ## 🛠 Requirements
 
 -   Flutter 3.x+
--   Dart 3.x
+-   Dart 3.11 or newer (see `pubspec.yaml`)
 
 ------------------------------------------------------------------------
 

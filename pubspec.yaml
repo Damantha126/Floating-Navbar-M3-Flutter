@@ -1,5 +1,5 @@
 name: floating_navbar
-description: "A new Flutter project."
+description: "A physics-driven floating bottom navigation bar for Flutter in Material 3 Expressive style."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -34,7 +34,9 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  material_design_icons_flutter: 7.0.7296
+  # material_design_icons_flutter (last released 2023) no longer compiles on
+  # current Flutter, so the GitHub icon comes from Font Awesome instead.
+  font_awesome_flutter: ^11.0.0
   url_launcher: ^6.3.2
 
 dev_dependencies:

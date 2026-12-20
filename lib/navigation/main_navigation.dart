@@ -13,82 +13,72 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavState();
 }
 
-class _MainNavState extends State<MainNavigationScreen>
-    with TickerProviderStateMixin {
+class _MainNavState extends State<MainNavigationScreen> {
+  /// Distance the user has to scroll down, without scrolling back up,
+  /// before the navbar hides.
+  static const double _hideThreshold = 40;
+
+  /// Distance the user has to scroll up before the navbar comes back.
+  static const double _showThreshold = 10;
+
   int _cur = 0, _prev = 0;
 
-  late AnimationController _iconCtrl;
-  late List<Animation<double>> _iconAnims;
-  late final ScrollController _scrollController;
-  double _lastOffset = 0;
-  bool _navVisible = true;
-
-  void _onScroll() {
-    final currentOffset = _scrollController.offset;
-    final delta = currentOffset - _lastOffset;
-
-    // Only hide after user scrolls down 40px continuously
-    if (delta > 0 && currentOffset > 200) {
-      if (_navVisible) {
-        setState(() => _navVisible = false);
-      }
-    }
-
-    // Show when scrolling up
-    if (delta < -10) {
-      if (!_navVisible) {
-        setState(() => _navVisible = true);
-      }
-    }
-
-    _lastOffset = currentOffset;
-  }
-
+  // One controller per page. A single shared controller ends up attached to
+  // two scroll views while the AnimatedSwitcher cross-fades between pages,
+  // and reading `offset` then throws.
+  late final List<ScrollController> _scrollControllers;
   late final List<Widget> _pages;
 
-  static const _titles = [
-    'Home',
-    'Tasks',
-    'Team',
-    'Card',
-    'Docs',
-  ];
+  double _lastOffset = 0;
+  double _scrollDelta = 0;
+  bool _navVisible = true;
+
+  void _onScroll(int page) {
+    final controller = _scrollControllers[page];
+    if (page != _cur || !controller.hasClients) return;
+
+    // The outgoing copy of a page can still be attached for a moment during
+    // the page transition, so always read the newest position.
+    final currentOffset = controller.positions.last.pixels;
+    final delta = currentOffset - _lastOffset;
+    _lastOffset = currentOffset;
+
+    // Accumulate movement in one direction; reset when it changes.
+    if (delta.sign != _scrollDelta.sign) _scrollDelta = 0;
+    _scrollDelta += delta;
+
+    if (_scrollDelta > _hideThreshold && _navVisible) {
+      setState(() => _navVisible = false);
+    } else if ((_scrollDelta < -_showThreshold || currentOffset <= 0) &&
+        !_navVisible) {
+      setState(() => _navVisible = true);
+    }
+  }
+
+  static const _titles = ['Home', 'Tasks', 'Team', 'Cards', 'Docs'];
 
   @override
   void initState() {
     super.initState();
 
-    _scrollController = ScrollController();
-    _scrollController.addListener(_onScroll);
+    _scrollControllers = List.generate(_titles.length, (i) {
+      return ScrollController()..addListener(() => _onScroll(i));
+    });
 
     _pages = [
-      HomedPage(onNavigate: _nav, controller: _scrollController),
-      TasksPage(onNavigate: _nav, controller: _scrollController),
-      TeamPage(onNavigate: _nav, controller: _scrollController),
-      CardsPage(onNavigate: _nav, controller: _scrollController),
-      DocsPage(onNavigate: _nav, controller: _scrollController),
+      HomePage(onNavigate: _nav, controller: _scrollControllers[0]),
+      TasksPage(onNavigate: _nav, controller: _scrollControllers[1]),
+      TeamPage(onNavigate: _nav, controller: _scrollControllers[2]),
+      CardsPage(onNavigate: _nav, controller: _scrollControllers[3]),
+      DocsPage(onNavigate: _nav, controller: _scrollControllers[4]),
     ];
-    _iconCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-    _iconAnims = List.generate(5, (i) {
-      final start = i * 0.15;
-      return CurvedAnimation(
-        parent: _iconCtrl,
-        curve: Interval(
-          start.clamp(0, 0.7),
-          (start + 0.5).clamp(0, 1),
-          curve: Curves.elasticOut,
-        ),
-      );
-    });
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
-    _iconCtrl.dispose();
+    for (final controller in _scrollControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -97,8 +87,12 @@ class _MainNavState extends State<MainNavigationScreen>
     setState(() {
       _prev = _cur;
       _cur = i;
+      // A new page starts at the top, so the navbar has to be visible again,
+      // otherwise a back press while it is hidden leaves it stuck off screen.
+      _navVisible = true;
+      _lastOffset = 0;
+      _scrollDelta = 0;
     });
-    _iconCtrl.forward(from: 0);
   }
 
   @override
@@ -174,45 +168,35 @@ class _MainNavState extends State<MainNavigationScreen>
           child: KeyedSubtree(key: ValueKey(_cur), child: _pages[_cur]),
         ),
 
-        // ── Bottom nav — elastic icon spring on tap ──────────────────────
+        // ── Create button: grows into a labelled pill on the Tasks tab ───
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
 
-        floatingActionButton: AnimatedBuilder(
-          animation: _iconCtrl,
-          builder: (context, _) {
-            final isFabTab = _cur == 1;
-
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeOut,
-              width: isFabTab ? 140 : 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: tabColor(context, _cur),
-                borderRadius: BorderRadius.circular(isFabTab ? 28 : 16),
-              ),
-              child: isFabTab
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min, // Hug the content
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.add),
-                        SizedBox(width: 4), // Reduced from 8 to give more room
-                        Flexible(
-                          // <--- This allows the text to be flexible within the 75px
-                          child: Text(
-                            "Create",
-                            softWrap:
-                                false, // Prevents text from jumping to a second line
-                            overflow: TextOverflow
-                                .clip, // Clips the text at the sub-pixel level
-                          ),
-                        ),
-                      ],
-                    )
-                  : const Icon(Icons.add),
-            );
-          },
+        floatingActionButton: AnimatedContainer(
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOut,
+          width: _cur == 1 ? 140 : 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: tabColor(context, _cur),
+            borderRadius: BorderRadius.circular(_cur == 1 ? 28 : 16),
+          ),
+          child: _cur == 1
+              ? const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add),
+                    SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        "Create",
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                      ),
+                    ),
+                  ],
+                )
+              : const Icon(Icons.add),
         ),
 
         bottomNavigationBar: AnimatedSlide(
